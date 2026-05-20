@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CP-Lottery 机选工具</title>
+<script async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script async src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(135deg,#1a1a2e 0,#16213e 50%,#0f3460 100%);
+  min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:30px 20px
+}
+.container{
+  background:rgba(15,20,40,.92);border-radius:24px;
+  padding:35px;max-width:780px;width:100%;
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.5)
+}
+h1{text-align:center;color:#fff;font-size:26px;font-weight:700;margin-bottom:4px;letter-spacing:2px}
+.subtitle{text-align:center;color:rgba(255,255,255,.4);font-size:13px;margin-bottom:24px}
+
+.tabs{display:flex;gap:10px;margin-bottom:24px}
+.tab{
+  flex:1;padding:12px;text-align:center;border:none;border-radius:10px;
+  font-size:15px;font-weight:600;cursor:pointer;transition:all .3s;
+  background:rgba(255,255,255,.06);color:rgba(255,255,255,.5)
+}
+.tab:hover{background:rgba(255,255,255,.1)}
+.tab.active{background:linear-gradient(135deg,#e94560,#c23152);color:#fff;box-shadow:0 6px 20px rgba(233,69,96,.3)}
+
+.page{display:none}
+.page.active{display:block}
+
+.result-box{
+  background:rgba(0,0,0,.3);border-radius:14px;padding:24px;
+  margin-bottom:16px;min-height:120px;text-align:center
+}
+.result-label{color:rgba(255,255,255,.35);font-size:12px;margin-bottom:12px;letter-spacing:1px}
+.result-balls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ball{
+  width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:700;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.3)
+}
+.ball-red{background:linear-gradient(135deg,#e94560,#c23152)}
+.ball-blue{background:linear-gradient(135deg,#4a90d9,#2d6cb4)}
+.ball-yellow{background:linear-gradient(135deg,#f5a623,#d4891a)}
+.ball-empty{background:rgba(255,255,255,.05);border:2px dashed rgba(255,255,255,.15);color:rgba(255,255,255,.2)}
+.ball+.sep{color:rgba(255,255,255,.2);font-size:20px;padding:0 2px}
+
+.gen-btn{
+  width:100%;padding:14px;border:none;border-radius:10px;
+  font-size:16px;font-weight:600;cursor:pointer;transition:all .3s;
+  background:linear-gradient(135deg,#e94560,#c23152);color:#fff;
+  box-shadow:0 6px 18px rgba(233,69,96,.25);letter-spacing:1px
+}
+.gen-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(233,69,96,.35)}
+.gen-btn.blue{background:linear-gradient(135deg,#4a90d9,#2d6cb4);box-shadow:0 6px 18px rgba(74,144,217,.25)}
+.gen-btn.blue:hover{box-shadow:0 10px 24px rgba(74,144,217,.35)}
+
+.count-bar{display:flex;gap:8px;margin-bottom:14px;justify-content:center;align-items:center}
+.count-bar span{color:rgba(255,255,255,.4);font-size:13px}
+.count-btn{
+  padding:5px 14px;border:1px solid rgba(255,255,255,.1);border-radius:7px;
+  background:transparent;color:rgba(255,255,255,.4);cursor:pointer;font-size:13px;transition:all .2s
+}
+.count-btn:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.7)}
+.count-btn.on{background:rgba(233,69,96,.2);border-color:#e94560;color:#e94560}
+
+.multi-line{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
+.multi-line .ml{display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:center}
+.multi-line .ml .s{color:rgba(255,255,255,.2);font-size:13px}
+.mb{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff}
+.mb-r{background:#e94560}
+.mb-b{background:#4a90d9}
+.mb-y{background:#d4891a}
+
+.qr-wrap{margin-top:10px;text-align:center}
+.qr-btn{
+  padding:4px 14px;border:1px solid rgba(255,255,255,.12);border-radius:5px;
+  background:transparent;color:rgba(255,255,255,.4);cursor:pointer;font-size:11px;transition:all .2s
+}
+.qr-btn:hover{border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.65)}
+.qr-box{display:inline-block;margin-top:8px;padding:10px;background:#fff;border-radius:8px;display:none}
+.qr-box.on{display:inline-block}
+
+/* 历史 */
+.history{margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.06)}
+.history-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.history-hd span{color:rgba(255,255,255,.3);font-size:12px;letter-spacing:1px}
+.history-hd button{
+  padding:3px 10px;border:1px solid rgba(233,69,96,.3);border-radius:5px;
+  background:transparent;color:rgba(233,69,96,.6);cursor:pointer;font-size:11px;display:none
+}
+.history-hd button:hover{background:rgba(233,69,96,.15);color:#e94560}
+.history-empty{color:rgba(255,255,255,.2);font-size:13px}
+.hi{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap;align-items:center}
+.hi .hd{
+  width:18px;height:18px;border-radius:50%;border:none;background:rgba(255,255,255,.05);
+  color:rgba(255,255,255,.2);cursor:pointer;font-size:10px;line-height:18px;text-align:center;padding:0
+}
+.hi .hd:hover{background:rgba(233,69,96,.3);color:#e94560}
+.hi .ht{color:rgba(255,255,255,.2);font-size:10px;margin-left:4px}
+
+/* 兑奖 */
+.chk-section{background:rgba(0,0,0,.2);border-radius:12px;padding:20px;margin-bottom:16px}
+.chk-section h3{color:rgba(255,255,255,.5);font-size:13px;font-weight:600;margin-bottom:14px;letter-spacing:1px}
+.chk-type{display:flex;gap:10px;margin-bottom:14px}
+.chk-type button{
+  flex:1;padding:9px;border:1px solid rgba(255,255,255,.1);border-radius:7px;
+  background:transparent;color:rgba(255,255,255,.4);cursor:pointer;font-size:14px;transition:all .2s
+}
+.chk-type button:hover{border-color:rgba(255,255,255,.25)}
+.chk-type button.on{border-color:#e94560;color:#e94560;background:rgba(233,69,96,.1)}
+.chk-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chk-row label{color:rgba(255,255,255,.5);font-size:12px;min-width:50px}
+.ci{
+  width:42px;height:34px;border:1px solid rgba(255,255,255,.12);border-radius:5px;
+  background:rgba(255,255,255,.05);color:#fff;text-align:center;font-size:13px;font-weight:600;outline:none
+}
+.ci:focus{border-color:#e94560}
+.ci::placeholder{color:rgba(255,255,255,.12);font-weight:400}
+.chk-btn{
+  padding:11px 28px;border:none;border-radius:9px;
+  font-size:15px;font-weight:600;cursor:pointer;transition:all .3s;
+  background:linear-gradient(135deg,#e94560,#c23152);color:#fff;
+  box-shadow:0 5px 16px rgba(233,69,96,.2);display:block;margin:14px auto 0
+}
+.chk-btn:hover{transform:translateY(-2px)}
+
+.scan-area{max-width:340px;margin:0 auto 12px}
+.scan-area video{width:100%;border-radius:8px;display:block}
+.scan-ph{
+  width:100%;height:180px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;border:2px dashed rgba(255,255,255,.1);border-radius:8px;
+  color:rgba(255,255,255,.2);font-size:12px;gap:8px
+}
+.scan-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.scan-act button{
+  padding:7px 16px;border:1px solid rgba(255,255,255,.12);border-radius:7px;
+  background:transparent;color:rgba(255,255,255,.5);cursor:pointer;font-size:12px;transition:all .2s
+}
+.scan-act button:hover{border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.8)}
+.scan-act button.pm{background:#e94560;border-color:#e94560;color:#fff}
+.scan-act button.pm:hover{background:#c23152}
+#file-input{display:none}
+.scan-nums{color:#fff;font-size:14px;font-weight:600;margin:8px 0 2px}
+.scan-hint{color:rgba(255,255,255,.3);font-size:11px}
+
+.prize-box{margin-top:14px;padding:20px;border-radius:12px;text-align:center;display:none}
+.prize-box.on{display:block}
+.prize-box.win{background:linear-gradient(135deg,rgba(233,69,96,.12),rgba(201,50,82,.08));border:1px solid rgba(233,69,96,.18)}
+.prize-box.lose{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.prize-lv{font-size:24px;font-weight:700;margin-bottom:4px}
+.prize-lv.win{color:#e94560}
+.prize-lv.lose{color:rgba(255,255,255,.25)}
+.prize-dt{color:rgba(255,255,255,.45);font-size:12px;line-height:1.8}
+.prize-dt span{color:rgba(255,255,255,.7)}
+.prize-balls{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.pb{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;opacity:.5}
+.pb.hit{opacity:1;box-shadow:0 0 10px rgba(233,69,96,.35)}
+.pb-r{background:#e94560}
+.pb-b{background:#4a90d9}
+.pb-y{background:#d4891a}
+
+@media(max-width:600px){
+  .container{padding:20px}
+  .ball{width:36px;height:36px;font-size:13px}
+  .ci{width:38px;height:34px;font-size:12px}
+  .chk-section{padding:14px}
+  .result-box{padding:18px}
+  .wins-item{gap:6px;padding:8px}
+  .wins-nums .wn{width:18px;height:18px;font-size:8px}
+}
+@media(max-width:480px){
+  .container{padding:14px}
+  .tabs{gap:6px}
+  .tab{font-size:13px;padding:10px 4px}
+  .ball{width:32px;height:32px;font-size:12px}
+  .ci{width:34px;height:32px;font-size:11px}
+  body{padding:16px 10px}
+  .gen-btn,.chk-btn{font-size:14px;padding:12px}
+  .ws-card{padding:10px 4px}
+  .ws-num{font-size:18px}
+  .count-bar{gap:4px}
+  .count-btn{padding:4px 10px;font-size:12px}
+  .result-box{padding:14px;min-height:80px}
+  .chk-section{padding:12px}
+  .chk-row{gap:4px}
+  .chk-row label{min-width:40px;font-size:11px}
+}
+@media(max-width:360px){
+  .ball{width:26px;height:26px;font-size:10px}
+  .result-balls{gap:4px}
+  .ball+.sep{font-size:14px;padding:0 1px}
+  .ci{width:28px;height:28px;font-size:10px;padding:0}
+  .mb{width:20px;height:20px;font-size:8px}
+  .container{padding:10px}
+  .tab{font-size:12px;padding:8px 2px}
+  h1{font-size:20px}
+  .subtitle{font-size:11px}
+}
+
+/* 开奖记录 */
+.wins-summary{display:flex;gap:8px;margin-bottom:16px}
+.ws-card{flex:1;background:rgba(0,0,0,.3);border-radius:10px;padding:12px 8px;text-align:center}
+.ws-num{font-size:22px;font-weight:700;color:#e94560}
+.ws-label{color:rgba(255,255,255,.3);font-size:10px;margin-top:2px}
+.wins-month{color:rgba(255,255,255,.4);font-size:13px;font-weight:600;margin:14px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.06)}
+.wins-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(0,0,0,.2);border-radius:8px;margin-bottom:6px;flex-wrap:wrap}
+.wins-date{color:rgba(255,255,255,.3);font-size:11px;min-width:44px}
+.wins-type{font-size:11px;font-weight:600;min-width:48px}
+.wins-nums{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.wins-nums .wn{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;color:#fff}
+.wn-r{background:#e94560}
+.wn-b{background:#4a90d9}
+.wn-y{background:#d4891a}
+.wins-empty{text-align:center;padding:40px 0;color:rgba(255,255,255,.2);font-size:13px;line-height:1.8}
+.wins-del{width:18px;height:18px;border-radius:50%;border:none;background:rgba(255,255,255,.05);color:rgba(255,255,255,.2);cursor:pointer;font-size:10px;line-height:18px;text-align:center;padding:0}
+.wins-del:hover{background:rgba(233,69,96,.3);color:#e94560}
+.add-draw-btn{padding:6px 14px;border:1px solid rgba(233,69,96,.3);border-radius:7px;background:transparent;color:#e94560;cursor:pointer;font-size:12px;transition:all .2s}
+.add-draw-btn:hover{background:rgba(233,69,96,.15)}
+.ad-type{flex:1;padding:9px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:transparent;color:rgba(255,255,255,.4);cursor:pointer;font-size:14px;transition:all .2s}
+.ad-type:hover{border-color:rgba(255,255,255,.25)}
+.ad-type.on{border-color:#e94560;color:#e94560;background:rgba(233,69,96,.1)}
+.ad-date{width:100%;padding:9px;border:1px solid rgba(255,255,255,.12);border-radius:7px;background:rgba(255,255,255,.05);color:#fff;font-size:14px;outline:none}
+.ad-date:focus{border-color:#e94560}
+.ad-date::-webkit-calendar-picker-indicator{filter:invert(1)}
+@media(max-width:600px){
+  .wins-summary{flex-wrap:wrap}
+  .ws-card{flex:1 1 30%;min-width:60px}
+}
+@media(max-width:480px){
+  .wins-summary{gap:4px}
+  .ws-card{min-width:50px;padding:8px 4px}
+  .ws-num{font-size:16px}
+  .wins-item{gap:4px;padding:6px 8px}
+  .wins-date{min-width:34px;font-size:10px}
+  .wins-type{font-size:10px;min-width:36px}
+  .wins-nums .wn{width:16px;height:16px;font-size:7px}
+  .wins-nums{gap:2px}
+  .add-draw-btn{font-size:11px;padding:5px 10px}
+}
+
+/* Modal */
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7);animation:fadeIn .2s}
+.modal-box{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:24px;max-width:520px;width:92%;max-height:85vh;overflow-y:auto;color:#e6edf3}
+.modal-box h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.modal-box .sub{color:#8b949e;font-size:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #21262d}
+.rule-table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:13px}
+.rule-table th{background:#21262d;color:#8b949e;padding:8px 10px;text-align:left;font-weight:600;font-size:11px;border-bottom:1px solid #30363d}
+.rule-table td{padding:8px 10px;border-bottom:1px solid #21262d;color:#e6edf3}
+.rule-table td:last-child{color:#8b949e;font-size:12px}
+.rule-table tr:last-child td{border-bottom:none}
+.rule-section{margin-bottom:20px}
+.rule-section h3{font-size:15px;font-weight:600;margin-bottom:8px;color:#58a6ff}
+.rule-section .note{font-size:12px;color:#8b949e;margin-top:6px;line-height:1.6}
+.rule-section .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.tag-red{background:rgba(233,69,96,.2);color:#e94560}
+.tag-blue{background:rgba(74,144,217,.2);color:#4a90d9}
+.tag-yellow{background:rgba(245,166,35,.2);color:#f5a623}
+.modal-close{display:block;width:100%;padding:10px;margin-top:16px;border:1px solid #30363d;border-radius:8px;background:#21262d;color:#8b949e;font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s}
+.modal-close:hover{background:#30363d;color:#e6edf3}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>CP-Lottery</h1>
+  <p class="subtitle">双色球 · 大乐透 机选 + 验奖</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('ssq')">双色球</button>
+    <button class="tab" onclick="switchTab('dlt')">大乐透</button>
+    <button class="tab" onclick="switchTab('chk')">兑奖</button>
+    <button class="tab" onclick="switchTab('wins')">开奖记录</button>
+  </div>
+
+  <!-- ======== 双色球 ======== -->
+  <div id="p-ssq" class="page active">
+    <div class="count-bar">
+      <span>注数：</span>
+      <button class="count-btn on" onclick="setCount('ssq',1,this)">1</button>
+      <button class="count-btn" onclick="setCount('ssq',5,this)">5</button>
+      <button class="count-btn" onclick="setCount('ssq',10,this)">10</button>
+    </div>
+    <div id="r-ssq" class="result-box">
+      <div class="result-label">点击下方按钮机选</div>
+      <div class="result-balls">
+        <span class="ball ball-empty">-</span><span class="ball ball-empty">-</span><span class="ball ball-empty">-</span>
+        <span class="ball ball-empty">-</span><span class="ball ball-empty">-</span><span class="ball ball-empty">-</span>
+        <span class="sep">+</span>
+        <span class="ball ball-empty">-</span>
+      </div>
+    </div>
+    <button class="gen-btn" onclick="genSSQ()">机选 1 注</button>
+  </div>
+
+  <!-- ======== 大乐透 ======== -->
+  <div id="p-dlt" class="page">
+    <div class="count-bar">
+      <span>注数：</span>
+      <button class="count-btn on" onclick="setCount('dlt',1,this)">1</button>
+      <button class="count-btn" onclick="setCount('dlt',5,this)">5</button>
+      <button class="count-btn" onclick="setCount('dlt',10,this)">10</button>
+    </div>
+    <div id="r-dlt" class="result-box">
+      <div class="result-label">点击下方按钮机选</div>
+      <div class="result-balls">
+        <span class="ball ball-empty">-</span><span class="ball ball-empty">-</span><span class="ball ball-empty">-</span>
+        <span class="ball ball-empty">-</span><span class="ball ball-empty">-</span>
+        <span class="sep">+</span>
+        <span class="ball ball-empty">-</span><span class="ball ball-empty">-</span>
+      </div>
+    </div>
+    <button class="gen-btn blue" onclick="genDLT()">机选 1 注</button>
+  </div>
+
+  <!-- ======== 兑奖 ======== -->
+  <div id="p-chk" class="page">
+
+    <div class="chk-section">
+      <h3>彩票类型</h3>
+      <div class="chk-type">
+        <button class="on" onclick="switchCheckType('ssq',this)">双色球</button>
+        <button onclick="switchCheckType('dlt',this)">大乐透</button>
+      </div>
+    </div>
+
+    <div class="chk-section">
+      <h3>开奖号码</h3>
+      <div class="chk-row" id="win-row">
+        <label id="win-label">红球：</label>
+      </div>
+      <div class="chk-row" id="sub-row">
+        <label id="sub-label">蓝球：</label>
+      </div>
+    </div>
+
+    <div class="chk-section">
+      <h3>我的号码</h3>
+
+      <div class="scan-area" id="scan-area">
+        <div class="scan-ph" id="scan-ph">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7V5a2 2 0 012-2h2m0 16H5a2 2 0 01-2-2v-2m16 2v2a2 2 0 01-2 2h-2m-2-16h2a2 2 0 012 2v2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          <span>扫码识别号码</span>
+        </div>
+        <div id="scan-cam"></div>
+      </div>
+      <div class="scan-act">
+        <button class="pm" onclick="startScan()">开启摄像头</button>
+        <button onclick="stopScan()">停止</button>
+        <button onclick="uploadQR()">上传图片</button>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="handleFile(event)">
+
+      <div id="scan-info" style="display:none;margin-top:8px">
+        <div class="scan-nums" id="scan-nums"></div>
+        <div class="scan-hint" id="scan-hint"></div>
+      </div>
+
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06)">
+        <div style="color:rgba(255,255,255,.3);font-size:11px;margin-bottom:10px">或手动输入</div>
+        <div class="chk-row" id="my-row">
+          <label id="my-label">红球：</label>
+        </div>
+        <div class="chk-row" id="my-sub-row">
+          <label id="my-sub-label">蓝球：</label>
+        </div>
+      </div>
+
+      <button class="chk-btn" onclick="checkPrize()">验奖</button>
+      <div id="prize-box" class="prize-box">
+        <div class="prize-lv" id="prize-lv"></div>
+        <div class="prize-dt" id="prize-dt"></div>
+        <div class="prize-balls" id="prize-balls"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== 开奖记录 ======== -->
+  <div id="p-wins" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="color:rgba(255,255,255,.3);font-size:12px">近一年全国开奖号码</div>
+      <button class="add-draw-btn" onclick="showAddDraw()">+ 添加期号</button>
+    </div>
+    <div class="wins-summary">
+      <div class="ws-card"><div class="ws-num" id="ws-total">0</div><div class="ws-label">总期数</div></div>
+      <div class="ws-card"><div class="ws-num" id="ws-month">0</div><div class="ws-label">本月</div></div>
+      <div class="ws-card"><div class="ws-num" id="ws-ssq">0</div><div class="ws-label">双色球</div></div>
+      <div class="ws-card"><div class="ws-num" id="ws-dlt">0</div><div class="ws-label">大乐透</div></div>
+    </div>
+    <div id="wins-list"><div class="wins-empty">暂无开奖记录<br>在兑奖页填写开奖号码验奖后自动保存，或点击上方添加</div></div>
+  </div>
+
+  <!-- ======== 历史 ======== -->
+  <div class="history">
+    <div class="history-hd">
+      <span>历史记录</span>
+      <button id="clear-all" onclick="clearHistory()">清空记录</button>
+    </div>
+    <div id="hlist"><div class="history-empty">还没有记录</div></div>
+  </div>
+
+  <div style="text-align:center;padding:16px 0 4px;border-top:1px solid rgba(255,255,255,.06);margin-top:20px">
+    <a onclick="showRules()" style="color:rgba(255,255,255,.25);font-size:12px;text-decoration:none;cursor:pointer;transition:color .2s">&#x1f4d6; 中奖规则</a>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// 规则
+var R = { ssq:{n:'双色球',mL:'红球',sL:'蓝球',mP:33,mK:6,sP:16,sK:1,sc:'ball-red',ss:'ball-blue',mc:'mb-r',sc2:'mb-b'},
+          dlt:{n:'大乐透',mL:'前区',sL:'后区',mP:35,mK:5,sP:12,sK:2,sc:'ball-red',ss:'ball-yellow',mc:'mb-r',sc2:'mb-y'} };
+
+var PRIZES = {
+  ssq:[
+    [6,1,'一等奖'],[6,0,'二等奖'],[5,1,'三等奖'],[5,0,'四等奖'],[4,1,'四等奖'],[4,0,'五等奖'],[3,1,'五等奖'],
+    [2,1,'六等奖'],[1,1,'六等奖'],[0,1,'六等奖']
+  ],
+  dlt:[
+    [5,2,'一等奖'],[5,1,'二等奖'],[5,0,'三等奖'],[4,2,'四等奖'],[4,1,'五等奖'],[3,2,'六等奖'],[4,0,'七等奖'],
+    [3,1,'八等奖'],[2,2,'八等奖'],[3,0,'九等奖'],[2,1,'九等奖'],[1,2,'九等奖'],[0,2,'九等奖']
+  ]
+};
+
+var cnt = { ssq:1, dlt:1 };
+var hist = [];
+var qrMap = {};
+var scanner = null;
+var scanning = false;
+var scanned = null;
+var chkType = 'ssq';
+var drawRecords = [];
+
+// 历史恢复
+try { var s = localStorage.getItem('cp-h'); if(s){ hist=JSON.parse(s); renderHist(); } } catch(e){}
+try { var s = localStorage.getItem('cp-draws'); if(s){ drawRecords=JSON.parse(s); } } catch(e){}
+
+function pick(p,n){
+  var a=Array.from({length:p},function(_,i){return i+1;});
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a.slice(0,n).sort(function(x,y){return x-y;});
+}
+function f(n){return String(n).padStart(2,'0');}
+
+// 页面切换
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+  document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
+  var el=document.querySelector('.tab[onclick*="'+t+'"]'); if(el) el.classList.add('active');
+  document.getElementById('p-'+t).classList.add('active');
+  if(t!=='chk') stopScan();
+  if(t==='wins') renderWins();
+}
+
+// 注数
+function setCount(t,n,btn){
+  cnt[t]=n;
+  var p=btn.parentElement;
+  p.querySelectorAll('.count-btn').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  var gb=p.parentElement.querySelector('.gen-btn');
+  gb.textContent='机选 '+n+' 注';
+}
+
+// 生成双色球
+function genSSQ(){ gen('ssq'); }
+// 生成大乐透
+function genDLT(){ gen('dlt'); }
+
+function gen(t){
+  var r=R[t];
+  var n=cnt[t];
+  var box=document.getElementById('r-'+t);
+  var key=t+'-0';
+
+  // 清除旧 QR
+  if(qrMap[key]){ try{qrMap[key].clear();}catch(e){} delete qrMap[key]; }
+
+  if(n===1){
+    var m=pick(r.mP,r.mK);
+    var s=pick(r.sP,r.sK);
+    box.innerHTML=singleHTML(m,s,r,t,0);
+    addHist(r.n,m,s);
+    setTimeout(function(){ makeQR(t,0,m,s); },100);
+  } else {
+    var h='<div class="result-label">机选 '+n+' 注</div><div class="multi-line">';
+    for(var i=0;i<n;i++){
+      var m=pick(r.mP,r.mK);
+      var s=pick(r.sP,r.sK);
+      h+='<div class="ml">'+m.map(function(x){return '<span class="mb '+r.mc+'">'+f(x)+'</span>';}).join('')
+        +'<span class="s">+</span>'
+        +s.map(function(x){return '<span class="mb '+r.sc2+'">'+f(x)+'</span>';}).join('')+'</div>';
+      addHist(r.n,m,s);
+    }
+    h+='</div>';
+    box.innerHTML=h;
+  }
+
+  var gb=document.querySelector('#p-'+t+' .gen-btn');
+  gb.textContent='再机选 '+n+' 注';
+}
+
+function singleHTML(m,s,r,t,idx){
+  var b=m.map(function(x){return '<span class="ball '+r.sc+'">'+f(x)+'</span>';}).join('');
+  var sep='<span class="sep">+</span>';
+  var sb=s.map(function(x){return '<span class="ball '+r.ss+'">'+f(x)+'</span>';}).join('');
+  return '<div class="result-label">'+r.mL+' · '+r.sL+'</div><div class="result-balls">'+b+sep+sb+'</div>'
+    +'<div class="qr-wrap"><button class="qr-btn" onclick="togQR(\''+t+'\','+idx+')">二维码</button>'
+    +'<div class="qr-box" id="qr-'+t+'-'+idx+'"></div></div>';
+}
+
+// QR 码
+function makeQR(t,idx,m,s){
+  var el=document.getElementById('qr-'+t+'-'+idx);
+  if(!el) return;
+  if(typeof QRCode==='undefined') return;
+  var data=t.toUpperCase()+':'+m.map(f).join(',')+'|'+s.map(f).join(',');
+  try{
+    if(qrMap[t+'-'+idx]) qrMap[t+'-'+idx].clear();
+    qrMap[t+'-'+idx]=new QRCode(el,{text:data,width:130,height:130,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
+  }catch(e){}
+}
+function togQR(t,idx){
+  var el=document.getElementById('qr-'+t+'-'+idx);
+  if(!el) return;
+  el.classList.toggle('on');
+  el.parentElement.querySelector('.qr-btn').textContent=el.classList.contains('on')?'隐藏二维码':'二维码';
+}
+
+// 历史
+function clearHistory(){ hist=[]; renderHist(); try{localStorage.removeItem('cp-h');}catch(e){} }
+function delHist(i){ hist.splice(i,1); renderHist(); try{localStorage.setItem('cp-h',JSON.stringify(hist));}catch(e){} }
+
+function renderHist(){
+  var el=document.getElementById('hlist');
+  var cb=document.getElementById('clear-all');
+  if(!hist.length){ el.innerHTML='<div class="history-empty">还没有记录</div>'; cb.style.display='none'; return; }
+  cb.style.display='inline-block';
+  el.innerHTML=hist.map(function(h,i){
+    var s=h.t==='双色球';
+    var b=h.m.map(function(x){return '<span class="mb mb-r">'+f(x)+'</span>';}).join('');
+    var sb=h.s.map(function(x){return '<span class="mb '+(s?'mb-b':'mb-y')+'">'+f(x)+'</span>';}).join('');
+    return '<div class="hi"><button class="hd" onclick="delHist('+i+')">x</button>'+b+'<span style="color:rgba(255,255,255,.2)">+</span>'+sb+'<span class="ht">'+h.tm+'</span></div>';
+  }).join('');
+}
+
+function addHist(t,m,s){
+  hist.unshift({t:t,m:[...m],s:[...s],tm:new Date().toLocaleString()});
+  if(hist.length>20) hist.pop();
+  renderHist();
+  try{localStorage.setItem('cp-h',JSON.stringify(hist));}catch(e){}
+}
+
+// ---- 兑奖 ----
+function switchCheckType(t,btn){
+  chkType=t;
+  document.querySelectorAll('.chk-type button').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  scanned=null;
+  document.getElementById('scan-info').style.display='none';
+  setupCheckInputs(t);
+}
+
+function setupCheckInputs(t){
+  var r=R[t];
+  document.getElementById('win-label').textContent=r.mL+'：';
+  document.getElementById('sub-label').textContent=r.sL+'：';
+  document.getElementById('my-label').textContent=r.mL+'：';
+  document.getElementById('my-sub-label').textContent=r.sL+'：';
+  setInputs('win-row',r.mK); setInputs('sub-row',r.sK);
+  setInputs('my-row',r.mK); setInputs('my-sub-row',r.sK);
+}
+
+function setInputs(id,n){
+  var row=document.getElementById(id);
+  var inps=row.querySelectorAll('.ci');
+  if(inps.length===n) return;
+  inps.forEach(function(x){x.remove();});
+  for(var i=0;i<n;i++){var inp=document.createElement('input');inp.className='ci';inp.maxLength=2;inp.placeholder='--';row.appendChild(inp);}
+}
+
+function getNums(rowId){
+  var r=document.getElementById(rowId);
+  var nums=[];
+  r.querySelectorAll('.ci').forEach(function(inp){
+    var v=parseInt(inp.value,10);
+    if(!isNaN(v)&&v>=1) nums.push(v);
+  });
+  return nums.sort(function(a,b){return a-b;});
+}
+
+function checkPrize(){
+  var t=chkType;
+  var r=R[t];
+  var winM=getNums('win-row'), winS=getNums('sub-row');
+  if(winM.length!==r.mK||winS.length!==r.sK){
+    showPrize(false); alert('请完整填写开奖号码'); return;
+  }
+
+  // 自动保存开奖号码到记录
+  saveDrawRecord(t, winM, winS);
+
+  var myM, myS;
+  if(scanned && scanned.t===t){ myM=scanned.m; myS=scanned.s; }
+  else { myM=getNums('my-row'); myS=getNums('my-sub-row'); }
+
+  if(myM.length!==r.mK||myS.length!==r.sK){
+    showPrize(false); alert('请完整填写或扫码输入我的号码'); return;
+  }
+
+  var mM=0; myM.forEach(function(n){if(winM.indexOf(n)!==-1)mM++;});
+  var mS=0; myS.forEach(function(n){if(winS.indexOf(n)!==-1)mS++;});
+
+  var prizes=PRIZES[t];
+  var won=null;
+  for(var i=0;i<prizes.length;i++){
+    if(t==='ssq'){
+      if(mM===prizes[i][0] && (prizes[i][1]?mS>=1:mS===0)){ won=prizes[i]; break; }
+    } else {
+      if(mM===prizes[i][0] && mS===prizes[i][1]){ won=prizes[i]; break; }
+    }
+  }
+
+  // 球
+  var bh='';
+  myM.forEach(function(n){ bh+='<span class="pb pb-r'+(winM.indexOf(n)!==-1?' hit':'')+'">'+f(n)+'</span>'; });
+  bh+='<span style="color:rgba(255,255,255,.2);font-size:13px;margin:0 2px">+</span>';
+  myS.forEach(function(n){ bh+='<span class="pb '+(t==='ssq'?'pb-b':'pb-y')+(winS.indexOf(n)!==-1?' hit':'')+'">'+f(n)+'</span>'; });
+
+  var dt=r.mL+'中 '+mM+' 个，'+r.sL+'中 '+mS+' 个';
+
+  if(won){
+    showPrize(true,won[2],dt,bh,'win','恭喜中奖！'+won[2]+'（'+won[0]+'主+'+won[1]+'副）');
+  } else {
+    showPrize(true,'未中奖',dt,bh,'lose','再接再厉');
+  }
+}
+
+function showPrize(show,level,detail,balls,cls,extra){
+  var box=document.getElementById('prize-box');
+  var lv=document.getElementById('prize-lv');
+  var dt=document.getElementById('prize-dt');
+  var b=document.getElementById('prize-balls');
+  if(!show){box.classList.remove('on','win','lose');box.style.display='none';return;}
+  box.style.display='block';box.classList.add('on');
+  box.classList.remove('win','lose');box.classList.add(cls);
+  lv.className='prize-lv '+cls; lv.textContent=level;
+  dt.innerHTML='<span>'+detail+'</span>'+(extra?'<br>'+extra:'');
+  b.innerHTML=balls||'';
+}
+
+// 扫码
+function startScan(){
+  if(scanning) return;
+  if(typeof Html5Qrcode==='undefined'){alert('扫码库加载中，请稍后');return;}
+  document.getElementById('scan-ph').style.display='none';
+  try{
+    scanner=new Html5Qrcode('scan-cam');
+    scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:220}},function(t){
+      var d=decodeQR(t);
+      if(!d) return;
+      stopScan();
+      fillScan(d);
+      // 自动切换类型
+      document.querySelectorAll('.chk-type button').forEach(function(b){
+        b.classList.toggle('on',b.textContent.indexOf(R[d.t].n)!==-1);
+      });
+      chkType=d.t;
+      setupCheckInputs(d.t);
+    },function(){});
+    scanning=true;
+    document.querySelector('.scan-act .pm').textContent='扫码中...';
+  }catch(e){
+    document.getElementById('scan-ph').style.display='flex';
+    alert('无法启动摄像头：'+e.message+'\n\n请尝试"上传图片"功能。');
+  }
+}
+
+function stopScan(){
+  if(scanner&&scanning){scanner.stop().then(function(){scanning=false;document.querySelector('.scan-act .pm').textContent='开启摄像头';document.getElementById('scan-ph').style.display='flex';document.getElementById('scan-cam').innerHTML='';}).catch(function(){});}
+  else{scanning=false;document.querySelector('.scan-act .pm').textContent='开启摄像头';}
+}
+
+function uploadQR(){ document.getElementById('file-input').click(); }
+
+function handleFile(e){
+  var file=e.target.files[0]; if(!file) return;
+  if(typeof Html5Qrcode==='undefined'){alert('扫码库加载中，请稍后');return;}
+  try{
+    var s=new Html5Qrcode('scan-cam');
+    s.scanFile(file,true).then(function(t){
+      var d=decodeQR(t);
+      if(!d){alert('无法识别：二维码格式不匹配');return;}
+      fillScan(d);
+      document.querySelectorAll('.chk-type button').forEach(function(b){b.classList.toggle('on',b.textContent.indexOf(R[d.t].n)!==-1);});
+      chkType=d.t; setupCheckInputs(d.t);
+    }).catch(function(){alert('无法识别图片中的二维码');});
+  }catch(e){alert('识别失败：'+e.message);}
+  e.target.value='';
+}
+
+function decodeQR(data){
+  data=data.trim();
+  var p=data.split(':');
+  if(p.length!==2) return null;
+  var t=p[0].toLowerCase();
+  if(t!=='ssq'&&t!=='dlt') return null;
+  var n=p[1].split('|');
+  if(n.length!==2) return null;
+  var m=n[0].split(',').map(function(x){return parseInt(x.trim(),10);}).filter(function(x){return!isNaN(x);});
+  var s=n[1].split(',').map(function(x){return parseInt(x.trim(),10);}).filter(function(x){return!isNaN(x);});
+  if(m.length!==R[t].mK||s.length!==R[t].sK) return null;
+  return {t:t,m:m,s:s};
+}
+
+function fillScan(d){
+  scanned=d;
+  var r=R[d.t];
+  document.getElementById('scan-info').style.display='block';
+  document.getElementById('scan-nums').textContent=r.mL+': '+d.m.map(f).join(', ')+' | '+r.sL+': '+d.s.map(f).join(', ');
+  document.getElementById('scan-hint').textContent='已通过二维码识别 '+r.n+' 号码';
+}
+
+// ===== 中奖规则弹窗 =====
+function showRules(){
+  var html='<div class="modal" onclick="if(event.target===this)closeRules()">'
+    +'<div class="modal-box" onclick="event.stopPropagation()">'
+    +'<h2>中奖规则</h2>'
+    +'<div class="sub">双色球 · 大乐透 奖项速查</div>'
+
+  // 双色球
+  +'<div class="rule-section"><h3><span class="tag tag-red">●</span> 双色球</h3>'
+  +'<table class="rule-table"><tr><th style="width:90px">奖项</th><th style="width:120px">条件</th><th>说明</th></tr>'
+  +'<tr><td><strong>一等奖</strong></td><td><span class="tag tag-red">6红</span> + <span class="tag tag-blue">1蓝</span></td><td>全部命中</td></tr>'
+  +'<tr><td><strong>二等奖</strong></td><td><span class="tag tag-red">6红</span> + 0蓝</td><td>红球全中</td></tr>'
+  +'<tr><td><strong>三等奖</strong></td><td><span class="tag tag-red">5红</span> + <span class="tag tag-blue">1蓝</span></td><td></td></tr>'
+  +'<tr><td><strong>四等奖</strong></td><td><span class="tag tag-red">5红</span> + 0蓝<br><span class="tag tag-red">4红</span> + <span class="tag tag-blue">1蓝</span></td><td>满足其一</td></tr>'
+  +'<tr><td><strong>五等奖</strong></td><td><span class="tag tag-red">4红</span> + 0蓝<br><span class="tag tag-red">3红</span> + <span class="tag tag-blue">1蓝</span></td><td>满足其一</td></tr>'
+  +'<tr><td><strong>六等奖</strong></td><td>0-2红 + <span class="tag tag-blue">1蓝</span></td><td>只要蓝球中即有奖</td></tr>'
+  +'</table><div class="note">红球 1-33 选6个 · 蓝球 1-16 选1个</div></div>'
+
+  // 大乐透
+  +'<div class="rule-section"><h3><span class="tag tag-yellow">●</span> 大乐透</h3>'
+  +'<table class="rule-table"><tr><th style="width:90px">奖项</th><th style="width:120px">前区+后区</th><th>说明</th></tr>'
+  +'<tr><td><strong>一等奖</strong></td><td>5+2</td><td>全部命中</td></tr>'
+  +'<tr><td><strong>二等奖</strong></td><td>5+1</td><td></td></tr>'
+  +'<tr><td><strong>三等奖</strong></td><td>5+0</td><td></td></tr>'
+  +'<tr><td><strong>四等奖</strong></td><td>4+2</td><td></td></tr>'
+  +'<tr><td><strong>五等奖</strong></td><td>4+1</td><td></td></tr>'
+  +'<tr><td><strong>六等奖</strong></td><td>3+2</td><td></td></tr>'
+  +'<tr><td><strong>七等奖</strong></td><td>4+0</td><td></td></tr>'
+  +'<tr><td><strong>八等奖</strong></td><td>3+1 或 2+2</td><td>满足其一</td></tr>'
+  +'<tr><td><strong>九等奖</strong></td><td>3+0 / 2+1 / 1+2 / 0+2</td><td>后区中2个保底九等奖</td></tr>'
+  +'</table><div class="note">前区 1-35 选5个 · 后区 1-12 选2个</div></div>'
+
+  +'<div class="rule-section"><h3>QR 码格式</h3>'
+  +'<div class="note">机选后点击「二维码」按钮，本系统二维码编码格式：<br>'
+  +'<code>SSQ:01,02,03,04,05,06|07</code> — 双色球<br>'
+  +'<code>DLT:01,02,03,04,05|06,07</code> — 大乐透</div></div>'
+
+  +'<button class="modal-close" onclick="closeRules()">关闭</button>'
+  +'</div></div>';
+
+  var el=document.getElementById('rules-modal');
+  el.innerHTML=html;
+  el.style.display='block';
+}
+
+function closeRules(){
+  document.getElementById('rules-modal').style.display='none';
+}
+
+// ===== 开奖记录 =====
+function saveDrawRecord(t, m, s){
+  var now=new Date();
+  var ds=now.getFullYear()+'-'+f(now.getMonth()+1)+'-'+f(now.getDate());
+  // 避免重复保存同一天同类型
+  for(var i=0;i<drawRecords.length;i++){
+    if(drawRecords[i].date===ds&&drawRecords[i].type===R[t].n) return;
+  }
+  drawRecords.unshift({
+    type: R[t].n,
+    m: m.slice(),
+    s: s.slice(),
+    date: ds
+  });
+  try{localStorage.setItem('cp-draws',JSON.stringify(drawRecords));}catch(e){}
+}
+
+function renderWins(){
+  var el=document.getElementById('wins-list');
+  if(!el) return;
+  var cutoff=new Date(); cutoff.setFullYear(cutoff.getFullYear()-1);
+  var filtered=drawRecords.filter(function(r){
+    var p=r.date.split('-');
+    return new Date(p[0],p[1]-1,p[2])>=cutoff;
+  });
+  if(!filtered.length){
+    el.innerHTML='<div class="wins-empty">暂无开奖记录<br>在兑奖页填写开奖号码验奖后自动保存，或点击上方添加</div>';
+    document.getElementById('ws-total').textContent='0';
+    document.getElementById('ws-month').textContent='0';
+    document.getElementById('ws-ssq').textContent='0';
+    document.getElementById('ws-dlt').textContent='0';
+    return;
+  }
+  var now=new Date(),thisMonth=0,ssqC=0,dltC=0;
+  filtered.forEach(function(r){
+    var p=r.date.split('-');
+    if(parseInt(p[0],10)===now.getFullYear()&&parseInt(p[1],10)===now.getMonth()+1) thisMonth++;
+    if(r.type==='双色球') ssqC++; else dltC++;
+  });
+  document.getElementById('ws-total').textContent=filtered.length;
+  document.getElementById('ws-month').textContent=thisMonth;
+  document.getElementById('ws-ssq').textContent=ssqC;
+  document.getElementById('ws-dlt').textContent=dltC;
+  var groups={};
+  filtered.forEach(function(r){
+    var p=r.date.split('-');
+    var key=p[0]+'年'+parseInt(p[1],10)+'月';
+    if(!groups[key]) groups[key]=[];
+    groups[key].push(r);
+  });
+  var h='';
+  for(var g in groups){
+    h+='<div class="wins-month">'+g+'</div>';
+    groups[g].forEach(function(r){
+      var tt=r.type==='双色球'?'ssq':'dlt';
+      var t=R[tt];
+      var nh='';
+      r.m.forEach(function(n){
+        nh+='<span class="wn '+t.mc+'">'+f(n)+'</span>';
+      });
+      nh+='<span style="color:rgba(255,255,255,.2);font-size:10px;margin:0 1px">+</span>';
+      r.s.forEach(function(n){
+        nh+='<span class="wn '+t.sc2+'">'+f(n)+'</span>';
+      });
+      h+='<div class="wins-item">'
+        +'<span class="wins-date">'+r.date.slice(5)+'</span>'
+        +'<span class="wins-type" style="color:'+(tt==='ssq'?'#e94560':'#d4891a')+'">'+r.type+'</span>'
+        +'<span class="wins-nums">'+nh+'</span>'
+        +'<button class="wins-del" onclick="delDraw(\''+r.date+'\',\''+r.type+'\')">x</button></div>';
+    });
+  }
+  el.innerHTML=h;
+}
+
+function delDraw(date, type){
+  for(var i=drawRecords.length-1;i>=0;i--){
+    if(drawRecords[i].date===date&&drawRecords[i].type===type){
+      drawRecords.splice(i,1);
+    }
+  }
+  try{localStorage.setItem('cp-draws',JSON.stringify(drawRecords));}catch(e){}
+  renderWins();
+}
+
+var adType='ssq';
+function showAddDraw(){
+  document.getElementById('add-draw-modal').style.display='block';
+  adType='ssq';
+  document.querySelectorAll('.ad-type').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='ssq');});
+  setupADInputs('ssq');
+  var d=new Date();
+  document.getElementById('ad-date').value=d.getFullYear()+'-'+f(d.getMonth()+1)+'-'+f(d.getDate());
+}
+function closeAddDraw(){document.getElementById('add-draw-modal').style.display='none';}
+function setADType(t,btn){
+  adType=t;
+  document.querySelectorAll('.ad-type').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  setupADInputs(t);
+}
+function setupADInputs(t){
+  var r=R[t];
+  document.getElementById('ad-m-label').textContent=r.mL+'（'+r.mK+'个）';
+  document.getElementById('ad-s-label').textContent=r.sL+'（'+r.sK+'个）';
+  document.getElementById('ad-m-hint').textContent='01-'+r.mP;
+  document.getElementById('ad-s-hint').textContent='01-'+r.sP;
+  setInputs('ad-m-row',r.mK);
+  setInputs('ad-s-row',r.sK);
+}
+function saveAddDraw(){
+  var t=adType,r=R[t];
+  var m=getNums('ad-m-row'),s=getNums('ad-s-row');
+  if(m.length!==r.mK||s.length!==r.sK){alert('请完整填写'+r.n+'号码');return;}
+  var date=document.getElementById('ad-date').value;
+  if(!date){alert('请选择日期');return;}
+  drawRecords.unshift({type:r.n,m:m.slice(),s:s.slice(),date:date});
+  try{localStorage.setItem('cp-draws',JSON.stringify(drawRecords));}catch(e){}
+  closeAddDraw();
+  renderWins();
+}
+
+// 初始化兑奖输入
+setupCheckInputs('ssq');
+renderWins();
+</script>
+<div id="rules-modal" style="display:none"></div>
+<div id="add-draw-modal" style="display:none">
+  <div class="modal" onclick="if(event.target===this)closeAddDraw()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2>添加开奖记录</h2>
+      <div class="sub">手动输入往期开奖号码</div>
+      <div style="margin-bottom:12px">
+        <div style="color:rgba(255,255,255,.5);font-size:12px;margin-bottom:6px">彩票类型</div>
+        <div style="display:flex;gap:10px">
+          <button class="ad-type on" data-t="ssq" onclick="setADType('ssq',this)">双色球</button>
+          <button class="ad-type" data-t="dlt" onclick="setADType('dlt',this)">大乐透</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="color:rgba(255,255,255,.5);font-size:12px;margin-bottom:6px">开奖日期</div>
+        <input type="date" id="ad-date" class="ad-date">
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="color:rgba(255,255,255,.5);font-size:12px;margin-bottom:6px;display:flex;justify-content:space-between">
+          <span id="ad-m-label">红球（6个）</span>
+          <span style="color:rgba(255,255,255,.2);font-size:10px" id="ad-m-hint">01-33</span>
+        </div>
+        <div class="chk-row" id="ad-m-row"></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="color:rgba(255,255,255,.5);font-size:12px;margin-bottom:6px;display:flex;justify-content:space-between">
+          <span id="ad-s-label">蓝球（1个）</span>
+          <span style="color:rgba(255,255,255,.2);font-size:10px" id="ad-s-hint">01-16</span>
+        </div>
+        <div class="chk-row" id="ad-s-row"></div>
+      </div>
+      <button class="chk-btn" onclick="saveAddDraw()" style="margin:0 auto">保存记录</button>
+      <button class="modal-close" onclick="closeAddDraw()" style="margin-top:8px">取消</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
